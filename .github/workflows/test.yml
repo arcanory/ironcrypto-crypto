@@ -1,0 +1,36 @@
+name: Crypto & Vector Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run Web Crypto and vector tests
+        run: |
+          node tests/js/kdf_and_gcm.mjs
+          node tests/js/identity_vectors.mjs
+          node tests/js/connect.mjs
+          node tests/js/contacts.mjs
+          node tests/js/shares.mjs
+          node tests/js/orgs.mjs
+          node tests/js/totp.mjs
+
+  test-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install cryptography pytest
+      - name: Run Python reference vector tests
+        run: pytest tests/python/ -v
