@@ -39,6 +39,7 @@ Fixed byte-for-byte test cases satisfied identically by IronCrypto Web, iOS, and
 - `vectors/org_v1.json` (signed org membership ledger, vault grants, invite proofs, regrants)
 - `vectors/org_ios_v1.json` and `vectors/org_android_v1.json` (end-to-end org transcripts produced by the iOS and Android test suites and verified by the web client)
 - `vectors/totp_v1.json` (RFC 6238 codes, base32, URI canonicalization, Google Authenticator export)
+- `vectors/text_utf8_v1.json` (how text becomes the bytes AES-GCM encrypts: written as plain UTF-8 once, read with the web's lenient decoder that also opens text older web builds encoded twice)
 
 ## Run the tests yourself
 
