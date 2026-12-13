@@ -102,6 +102,37 @@ AesGcm.openBoundLogin = async function (row, key) {
     return out;
 }
 
+// A whole number written in digits only; anything else (missing, "yes", "1.5", "-1") counts as 0.
+AesGcm.wholeNumber = function (value) {
+    if (value === null || value === undefined) return 0;
+    const text = String(value);
+    return /^[0-9]+$/.test(text) ? parseInt(text, 10) : 0;
+}
+
+// Does this write seal the login's fields bound? One decision for every writer (PRJ-038 Phase 3), pinned by
+// the write section of tests/vectors/edata_bind_v1.json.
+// Full write (all five fields): bound when the edata_bind_version setting >= 1, enc_version >= 1, a DEK is
+// held and the login has a uid. Partial write (changed fields only): bound when its row is already bound.
+AesGcm.shouldBindLogin = function ({ setting, encVersion, hasDek, hasUid, partial = false, rowBound = false }) {
+    if (partial) return !!rowBound && !!hasDek && !!hasUid;
+    return AesGcm.wholeNumber(setting) >= 1 && AesGcm.wholeNumber(encVersion) >= 1 && !!hasDek && !!hasUid;
+}
+
+// Seals all five fields of a login bound to its uid, as AesGcm.openBoundLogin reads them. `ivs` (field to
+// 12 bytes) is for tests only; production always draws a fresh random IV per field.
+AesGcm.sealBoundLogin = async function (fields, uid, key, ivs) {
+    const aesKey = await crypto.subtle.importKey('raw', Uint8Array.from(key), { name: 'AES-GCM' }, false, ['encrypt']);
+    const out = {};
+    for (const f of AesGcm.EDATA_FIELDS) {
+        const iv = ivs && ivs[f] ? Uint8Array.from(ivs[f]) : generateIv();
+        const enc = await crypto.subtle.encrypt(
+            { name: 'AES-GCM', iv, additionalData: AesGcm.edataAad(uid, f) },
+            aesKey, AesGcm.encodeText(fields[f] ?? ''));
+        out[f] = byteArrayToBase64(concatArrays(iv, new Uint8Array(enc)));
+    }
+    return out;
+}
+
 AesGcm.encryptBytes = async function (plainBytes, key) {
     const iv = generateIv();
     const keyU8 = Uint8Array.from(key);
